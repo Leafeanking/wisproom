@@ -29,6 +29,7 @@ async function connectYjsRoomClient(roomId: string, doc: Y.Doc) {
   expect(res.status).toBe(101);
   const ws = res.webSocket;
   expect(ws).toBeTruthy();
+  ws!.binaryType = "arraybuffer";
   ws!.accept();
 
   let synced = false;

@@ -1,1 +1,247 @@
 @import "tailwindcss";
+
+/* Real-time remote cursor and selection highlight styles for y-monaco */
+.yRemoteSelection {
+  background-color: rgba(56, 189, 248, 0.25);
+  border-radius: 2px;
+}
+
+.yRemoteSelectionHead {
+  position: relative;
+  border-left: 2px solid #38bdf8;
+  margin-left: -1px;
+  box-sizing: border-box;
+  height: 100%;
+  pointer-events: none;
+}
+
+.yRemoteSelectionHead::after {
+  content: "Peer";
+  position: absolute;
+  top: -1.3em;
+  left: -2px;
+  padding: 1px 5px;
+  border-radius: 3px 3px 3px 0;
+  background-color: #38bdf8;
+  color: #09090b;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 20;
+}
+
+/* Landing page design tokens & micro-interaction utilities */
+:root {
+  --ease-out-quart: cubic-bezier(0.23, 1, 0.32, 1);
+  --surface-canvas: #07090d;
+  --surface-core: #0c1017;
+  --accent-teal: #00cdbe;
+}
+
+.landing-backdrop {
+  background-color: var(--surface-canvas);
+  background-image:
+    radial-gradient(64% 56% at 82% 16%, rgba(0, 205, 190, 0.085) 0%, transparent 70%),
+    radial-gradient(50% 48% at 14% 88%, rgba(14, 116, 144, 0.06) 0%, transparent 72%);
+}
+
+.landing-grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.landing-display {
+  font-optical-sizing: auto;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  text-wrap: balance;
+}
+
+@keyframes landingFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.landing-enter {
+  opacity: 0;
+  transform: translateY(8px);
+  animation: landingFadeUp 380ms var(--ease-out-quart) forwards;
+}
+
+.landing-delay-1 {
+  animation-delay: 45ms;
+}
+
+.landing-delay-2 {
+  animation-delay: 90ms;
+}
+
+.landing-delay-3 {
+  animation-delay: 135ms;
+}
+
+.landing-delay-4 {
+  animation-delay: 180ms;
+}
+
+@keyframes landingSwapIn {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.landing-swap {
+  animation: landingSwapIn 160ms var(--ease-out-quart) forwards;
+}
+
+.landing-cta-icon {
+  transition: transform 180ms var(--ease-out-quart);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .landing-cta:hover .landing-cta-icon {
+    transform: translateX(2px);
+  }
+
+  .landing-card:hover {
+    transform: translateY(-1px);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .landing-header {
+    background-color: #07090d;
+    backdrop-filter: none;
+  }
+}
+
+/* Visual explainer scroll transitions & SVG focus states */
+.explainer-reveal {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 500ms var(--ease-out-quart),
+    transform 500ms var(--ease-out-quart);
+}
+
+.explainer-reveal[data-inview="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+.explainer-delay-1 {
+  transition-delay: 45ms;
+}
+
+.explainer-delay-2 {
+  transition-delay: 90ms;
+}
+
+.explainer-delay-3 {
+  transition-delay: 135ms;
+}
+
+.explainer-delay-4 {
+  transition-delay: 180ms;
+}
+
+.explainer-delay-5 {
+  transition-delay: 225ms;
+}
+
+@keyframes explainerBob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+.explainer-cue svg {
+  animation: explainerBob 1.8s var(--ease-out-quart) infinite;
+}
+
+.explainer-step {
+  opacity: 0.4;
+  transition: opacity 300ms var(--ease-out-quart);
+}
+
+.explainer-step[data-active="true"] {
+  opacity: 1;
+}
+
+.explainer-diagram [data-part] {
+  transition:
+    opacity 300ms var(--ease-out-quart),
+    stroke 300ms var(--ease-out-quart),
+    filter 300ms var(--ease-out-quart);
+}
+
+.explainer-diagram[data-focus="room"] [data-part]:not([data-part~="room"]),
+.explainer-diagram[data-focus="sync"] [data-part]:not([data-part~="sync"]),
+.explainer-diagram[data-focus="run"] [data-part]:not([data-part~="run"]),
+.explainer-diagram[data-focus="ai"] [data-part]:not([data-part~="ai"]),
+.explainer-diagram[data-focus="cleanup"] [data-part]:not([data-part~="cleanup"]) {
+  opacity: 0.25;
+}
+
+.explainer-diagram[data-focus="room"] [data-part~="room"],
+.explainer-diagram[data-focus="sync"] [data-part~="sync"],
+.explainer-diagram[data-focus="run"] [data-part~="run"],
+.explainer-diagram[data-focus="ai"] [data-part~="ai"],
+.explainer-diagram[data-focus="cleanup"] [data-part~="cleanup"] {
+  filter: drop-shadow(0 0 6px rgba(0, 205, 190, 0.35));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-enter,
+  .landing-swap {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .landing-card,
+  .landing-cta-icon {
+    transition: none;
+  }
+
+  .landing-cta:hover .landing-cta-icon,
+  .landing-card:hover {
+    transform: none;
+  }
+
+  .explainer-cue svg {
+    animation: none;
+  }
+
+  .explainer-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .explainer-diagram [data-part],
+  .explainer-step {
+    transition: none;
+  }
+}

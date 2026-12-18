@@ -1,5 +1,9 @@
 export const ROOM_ID_LENGTH = 21;
-export const ROOM_TTL_MS = 8 * 60 * 60 * 1000;
+export const ROOM_TTL_MS = 30 * 60 * 1000;
+export const ALARM_RESCHEDULE_THROTTLE_MS = 2 * 60 * 1000;
+export const MAX_ROOM_LIFETIME_MS = 12 * 60 * 60 * 1000;
+export const MAX_ROOM_CONNECTIONS = 16;
+export const MAX_WS_FRAME_BYTES = 512 * 1024;
 export const ROOM_URL_REGEX = /^\/r\/([A-Za-z0-9_-]{21})$/;
 export const PARTY_SERVER_SLUG = "interview-room";
 export const AI_STREAM_THROTTLE_MS = 90;
@@ -106,6 +110,7 @@ export interface AwarenessAiStream {
   messageId: string;
   text: string;
   activeTool?: string | null;
+  isThinking?: boolean;
   updatedAt: number;
 }
 
@@ -114,7 +119,8 @@ export type ProviderId =
   | "openrouter"
   | "gemini"
   | "anthropic"
-  | "ollama";
+  | "ollama"
+  | "custom";
 
 export interface VaultCredentialsInput {
   key: string;
@@ -164,6 +170,13 @@ export class ExecutionTimeoutError extends Error {
   }
 }
 
+export class ExecutionCancelledError extends Error {
+  constructor(message = "Execution stopped by user.") {
+    super(message);
+    this.name = "ExecutionCancelledError";
+  }
+}
+
 export class PathTraversalError extends Error {
   constructor(message = "Virtual filesystem path escapes workspace boundary") {
     super(message);
@@ -179,6 +192,7 @@ export const TEST_IDS = {
   runCodeBtn: "run-code-btn",
   stopRunBtn: "stop-run-btn",
   vimToggleBtn: "vim-toggle-btn",
+  editorThemeSelect: "editor-theme-select",
   followPeerBtn: (clientId: number | string) => `follow-peer-${clientId}` as const,
   followStatusBanner: "follow-status-banner",
   byokOpenModalBtn: "byok-open-modal-btn",
@@ -214,4 +228,25 @@ export const TEST_IDS = {
   stagedDiffConflictWarning: "staged-diff-conflict-warning",
   stagedDiffAcceptBtn: "staged-diff-accept-btn",
   stagedDiffRejectBtn: "staged-diff-reject-btn",
+  joinRoomInput: "join-room-input",
+  joinRoomBtn: "join-room-btn",
+  joinRoomError: "join-room-error",
+  selfIdentityBtn: "self-identity-btn",
+  selfIdentityInput: "self-identity-input",
+  copyRoomUrlBtn: "copy-room-url-btn",
+  activeFileHeader: "active-file-header",
+  entrypointIndicator: "entrypoint-indicator",
+  fileValidationError: "file-validation-error",
+  confirmDeleteFileBtn: "confirm-delete-file-btn",
+  cancelDeleteFileBtn: "cancel-delete-file-btn",
+  clearOutputBtn: "clear-output-btn",
+  previewErrorOverlay: "preview-error-overlay",
+  byokValidationError: "byok-validation-error",
+  aiStopStreamBtn: "ai-stop-stream-btn",
+  aiThinkingIndicator: "ai-thinking-indicator",
+  connectionStatusBadge: "connection-status-badge",
+  connectionAlertBanner: "connection-alert-banner",
+  connectionRetryBtn: "connection-retry-btn",
+  emptyRoomPicker: "empty-room-picker",
+  emptyRoomSeedBtn: (tpl: RuntimeTemplate) => `empty-room-seed-${tpl}` as const,
 } as const;

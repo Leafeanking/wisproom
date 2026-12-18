@@ -17,6 +17,26 @@ Agents working in this repository **MUST NEVER**:
 3. **Bypass or silence** foundational tests using `.skip`, `.only`, `.todo`, conditional `if` guards, `vitest`/`playwright` config `exclude` patterns, or test-mode backdoors in production code.
 4. **Mock or stub out real security boundaries** that a foundational test explicitly exercises (e.g., `workerd` Durable Object storage/alarms, `null`-origin `<iframe sandbox="allow-scripts">` isolation, strict CSP headers, or the RAM-only closure key vault).
 
+### Canonical 17-File Immutable Manifest (`tests/foundational/**`)
+
+- `tests/foundational/ai/byok-guardrails-and-history.test.ts`
+- `tests/foundational/ai/providers-and-relay.test.ts`
+- `tests/foundational/ai/staged-diff.test.ts`
+- `tests/foundational/ai/tab-relay-lifecycle.test.ts`
+- `tests/foundational/e2e/hardened-browser.spec.ts`
+- `tests/foundational/e2e/interview-user-flows.spec.ts`
+- `tests/foundational/export/client-export.test.ts`
+- `tests/foundational/runtimes/console-serializer.test.ts`
+- `tests/foundational/runtimes/runtime-contracts.test.ts`
+- `tests/foundational/security/byok-vault.test.ts`
+- `tests/foundational/security/immutable-suite-manifest.test.ts`
+- `tests/foundational/security/static-invariants.test.ts`
+- `tests/foundational/worker/awareness-cleanup.test.ts`
+- `tests/foundational/worker/room-do.test.ts`
+- `tests/foundational/yjs/file-tree-validation.test.ts`
+- `tests/foundational/yjs/follow-mode.test.ts`
+- `tests/foundational/yjs/workspace-crdt.test.ts`
+
 ---
 
 ## 2. Mandatory Developer Approval Escalation Protocol
@@ -41,5 +61,5 @@ If you encounter a failure that you genuinely believe is caused by a defect in a
   3. **Strict Parent CSP & Zero Raw HTML:** `script-src 'self' 'wasm-unsafe-eval'` (no `'unsafe-inline'`, no `'unsafe-eval'`), explicit `connect-src` allowlist, and `react-markdown` AST rendering with zero `dangerouslySetInnerHTML`, `.innerHTML`, `eval`, or `new Function`.
   4. **Origin & Thread Isolation:** JS/TS/React execution runs inside `<iframe sandbox="allow-scripts">` (never `allow-same-origin`); Pyodide and PGlite run in Web Workers without vault access; `COOP`/`COEP` headers are deliberately omitted.
 - **Deterministic PostgreSQL Reset:** `schema.sql` → `query.sql` resets cleanly per run (<10ms snapshot/rollback).
-- **Hibernating SQLite Durable Object (`InterviewRoom`):** Uses `y-partyserver` (`new_sqlite_classes`) with an 8-hour inactivity `alarm()` calling `this.ctx.storage.deleteAll()` when idle.
+- **Hibernating SQLite Durable Object (`InterviewRoom`):** Uses `y-partyserver` (`new_sqlite_classes`) with a 30-minute inactivity `alarm()` (12-hour maximum active session cap) calling `this.ctx.storage.deleteAll()` when idle.
 - **Docker `glibc` Requirement:** Any container running `workerd` must use a Debian/Ubuntu base (`node:22-bookworm-slim`), never Alpine (`musl`).

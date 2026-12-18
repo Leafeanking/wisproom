@@ -10,6 +10,9 @@ export default defineConfig({
     }),
   ],
   test: {
-    include: ["tests/foundational/worker/**/*.test.ts"],
+    include: [
+      "tests/foundational/worker/**/*.test.ts",
+      "tests/worker/**/*.test.ts",
+    ],
   },
 });

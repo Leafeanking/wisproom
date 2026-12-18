@@ -1,0 +1,10 @@
+/* TEAM */
+Creator & Developer: Lofton Harmon
+Site: https://lofton.dev/
+LinkedIn: https://www.linkedin.com/in/lofton-harmon/
+
+/* SITE */
+Project: WispRoom — Local-First BYOK Collaborative Interview IDE
+Language: English
+Standards: HTML5, CSS3, TypeScript
+Components: React, Vite, Tailwind CSS, Monaco Editor, Yjs, Pyodide, PGlite, Cloudflare Workers & Durable Objects

@@ -8,6 +8,7 @@ export default defineConfig({
       "tests/foundational/ai/**/*.test.ts",
       "tests/foundational/export/**/*.test.ts",
       "tests/foundational/runtimes/**/*.test.ts",
+      "tests/unit/**/*.test.ts",
     ],
     environment: "happy-dom",
   },

@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1200, initial-scale=1.0" />
+    <title>WispRoom OG Card</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background-color: #07090d;
+        color: #f1f5f9;
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: geometricPrecision;
+      }
+
+      .canvas {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+        background-color: #07090d;
+        background-image:
+          radial-gradient(64% 56% at 82% 16%, rgba(0, 205, 190, 0.11) 0%, transparent 70%),
+          radial-gradient(50% 48% at 14% 88%, rgba(14, 116, 144, 0.08) 0%, transparent 72%);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+      }
+
+      .grain {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 1;
+        opacity: 0.025;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      }
+
+      .grid {
+        position: relative;
+        z-index: 2;
+        display: grid;
+        grid-template-columns: 490px 1fr;
+        gap: 40px;
+        padding: 48px 52px;
+        align-items: center;
+        height: 100%;
+        width: 100%;
+      }
+
+      /* Left column */
+      .brand-col {
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+      }
+
+      .logo {
+        height: 42px;
+        width: auto;
+        color: #f1f5f9;
+        display: block;
+        align-self: flex-start;
+      }
+
+      .headline {
+        margin: 0;
+        font-size: 42px;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        line-height: 1.08;
+        color: #ffffff;
+        font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      }
+
+      .subcopy {
+        margin: 0;
+        font-size: 16.5px;
+        line-height: 1.55;
+        color: #94a3b8;
+        max-width: 42ch;
+      }
+
+      .pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 4px;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 7px 12px;
+        border-radius: 999px;
+        font-size: 12.5px;
+        font-weight: 500;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        background: #10151f;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        color: #cbd5e1;
+        letter-spacing: -0.01em;
+      }
+
+      .pill--active {
+        background: #0e191e;
+        border-color: rgba(0, 205, 190, 0.5);
+        color: #f1f5f9;
+        box-shadow: inset 0 1px 0 rgba(0, 205, 190, 0.18), 0 0 0 1px rgba(0, 205, 190, 0.1);
+      }
+
+      .pill-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: #00cdbe;
+        box-shadow: 0 0 8px rgba(0, 205, 190, 0.65);
+      }
+
+      .trust-row {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding-top: 18px;
+        margin-top: 4px;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+        font-size: 13px;
+        color: #94a3b8;
+      }
+
+      .trust-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        white-space: nowrap;
+      }
+
+      .trust-item svg {
+        width: 15px;
+        height: 15px;
+        color: #00cdbe;
+        flex-shrink: 0;
+      }
+
+      .trust-sep {
+        color: rgba(255, 255, 255, 0.22);
+      }
+
+      /* Right column: Double-bezel IDE Window */
+      .ide-bezel {
+        border-radius: 18px;
+        padding: 6px;
+        background: rgba(255, 255, 255, 0.03);
+        box-shadow:
+          0 0 0 1px rgba(255, 255, 255, 0.09),
+          0 30px 70px -20px rgba(0, 0, 0, 0.9),
+          0 0 70px -28px rgba(0, 205, 190, 0.2);
+      }
+
+      .ide-shell {
+        border-radius: 13px;
+        background: #0c1017;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        height: 500px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      }
+
+      .ide-header {
+        height: 42px;
+        background: #0a0e15;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 12px;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+
+      .ide-header-left,
+      .ide-header-right {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .room-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 9px;
+        border-radius: 6px;
+        background: #0f1520;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 10.5px;
+        color: #cbd5e1;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+      }
+
+      .room-chip-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: #00cdbe;
+      }
+
+      .run-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border-radius: 6px;
+        background: #00cdbe;
+        color: #041214;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      }
+
+      .peer-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: #10151f;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        font-size: 10.5px;
+        color: #cbd5e1;
+        white-space: nowrap;
+      }
+
+      .peer-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+      }
+
+      .byok-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 8px;
+        border-radius: 6px;
+        border: 1px solid rgba(16, 185, 129, 0.4);
+        background: rgba(16, 185, 129, 0.12);
+        color: #6ee7b7;
+        font-size: 10.5px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .ide-body {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 138px 1fr;
+        min-height: 0;
+      }
+
+      /* FileTree sidebar */
+      .sidebar {
+        background: #090d13;
+        border-right: 1px solid rgba(255, 255, 255, 0.06);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 12px 8px 10px;
+      }
+
+      .sidebar-heading {
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: #64748b;
+        padding: 0 8px 8px;
+      }
+
+      .file-list {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .file-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 8px;
+        border-radius: 6px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 11px;
+        color: #94a3b8;
+      }
+
+      .file-row--active {
+        background: rgba(0, 205, 190, 0.1);
+        color: #f1f5f9;
+        border: 1px solid rgba(0, 205, 190, 0.25);
+      }
+
+      .file-row-left {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .file-icon {
+        width: 12px;
+        height: 12px;
+        color: #64748b;
+      }
+
+      .file-row--active .file-icon {
+        color: #00cdbe;
+      }
+
+      .presence-dots {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+      }
+
+      .presence-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+      }
+
+      .sidebar-ai {
+        border-radius: 8px;
+        background: #0c121b;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        padding: 8px 9px;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .sidebar-ai-top {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 10px;
+        font-weight: 600;
+        color: #e2e8f0;
+      }
+
+      .sidebar-ai-sub {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 9.5px;
+        color: #6ee7b7;
+      }
+
+      /* Right Stack: Editor + Output Dock */
+      .ide-main {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        min-width: 0;
+      }
+
+      .editor-tabs {
+        height: 33px;
+        background: #0b0f16;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-right: 12px;
+        flex-shrink: 0;
+      }
+
+      .editor-tab {
+        height: 100%;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 13px;
+        background: #0d1117;
+        border-right: 1px solid rgba(255, 255, 255, 0.06);
+        box-shadow: inset 0 2px 0 #00cdbe;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 11px;
+        color: #f1f5f9;
+      }
+
+      .editor-meta {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 10px;
+        color: #64748b;
+      }
+
+      .editor {
+        flex: 1;
+        background: #0d1117;
+        padding: 14px 0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 12px;
+        line-height: 24px;
+        color: #e6edf3;
+        overflow: hidden;
+      }
+
+      .code-line {
+        display: flex;
+        align-items: center;
+        padding: 0 14px 0 0;
+        height: 24px;
+        white-space: pre;
+      }
+
+      .code-text {
+        white-space: pre;
+      }
+
+      .code-line--active {
+        background: #161b22;
+      }
+
+      .ln {
+        width: 36px;
+        text-align: right;
+        padding-right: 12px;
+        color: #6e7681;
+        font-size: 11px;
+        user-select: none;
+        flex-shrink: 0;
+      }
+
+      .code-line--active .ln {
+        color: #e6edf3;
+      }
+
+      /* github-dark token colors from src/client/intel/monaco-themes.ts */
+      .tk-kw { color: #ff7b72; }
+      .tk-fn { color: #d2a8ff; }
+      .tk-ty { color: #ffa657; }
+      .tk-st { color: #a5d6ff; }
+      .tk-nm { color: #79c0ff; }
+      .tk-cm { color: #8b949e; font-style: italic; }
+      .tk-op { color: #ff7b72; }
+      .tk-fg { color: #e6edf3; }
+
+      .remote-sel {
+        background: rgba(56, 189, 248, 0.22);
+        border-radius: 2px;
+      }
+
+      .remote-caret {
+        position: relative;
+        display: inline-block;
+        width: 0;
+        height: 17px;
+        border-left: 2px solid #38bdf8;
+        vertical-align: middle;
+        margin: 0 -1px;
+      }
+
+      .remote-caret::after {
+        content: "Maya";
+        position: absolute;
+        top: -16px;
+        left: -2px;
+        padding: 1px 5px;
+        border-radius: 3px 3px 3px 0;
+        background: #38bdf8;
+        color: #09090b;
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+        font-size: 9px;
+        font-weight: 700;
+        line-height: 1.25;
+        white-space: nowrap;
+      }
+
+      .local-caret {
+        display: inline-block;
+        width: 0;
+        height: 16px;
+        border-left: 2px solid #00cdbe;
+        vertical-align: middle;
+        margin-left: 1px;
+      }
+
+      /* Output Dock */
+      .dock {
+        height: 142px;
+        background: #090c11;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+        display: flex;
+        flex-direction: column;
+        flex-shrink: 0;
+      }
+
+      .dock-bar {
+        height: 32px;
+        padding: 0 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        background: rgba(255, 255, 255, 0.02);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .dock-tabs {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .dock-tab {
+        padding: 3px 8px;
+        border-radius: 5px;
+        font-size: 10.5px;
+        font-weight: 500;
+        color: #94a3b8;
+      }
+
+      .dock-tab--active {
+        background: #1e2530;
+        color: #f1f5f9;
+      }
+
+      .dock-runtime {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 10px;
+        color: #00cdbe;
+      }
+
+      .dock-out {
+        padding: 12px 14px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 11px;
+        line-height: 1.75;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .out-cmd { color: #64748b; }
+      .out-ok { color: #34d399; }
+      .out-val { color: #e2e8f0; }
+      .out-meta { color: #6ee7b7; }
+    </style>
+  </head>
+  <body>
+    <div class="canvas">
+      <div class="grain" aria-hidden="true"></div>
+      <div class="grid">
+        <div class="brand-col">
+          <!-- Verbatim WispRoomLogo SVG paths from src/client/components/WispRoomLogo.tsx -->
+          <svg
+            class="logo"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 1980 428"
+            role="img"
+            aria-label="WispRoom"
+          >
+            <g id="icon" transform="translate(24 24) scale(0.279823) translate(-494 -183)">
+              <g fill="currentColor" fill-rule="evenodd">
+                <path d="M512,1246 L1023,1541 L1534,1246 L1330,1127 L1311,1158 L1289,1186 L1259,1216 L1230,1239 L1202,1257 L1162,1277 L1119,1292 L1077,1301 L1050,1304 L998,1304 L977,1302 L924,1291 L894,1281 L873,1272 L836,1252 L818,1240 L789,1217 L759,1187 L734,1155 L717,1127Z M1551,638 L1305,781 L1301,785 L1308,804 L1335,852 L1348,879 L1358,907 L1366,944 L1368,964 L1368,997 L1366,1018 L1358,1058 L1345,1097 L1552,1217Z M496,638 L494,1217 L503,1213 L702,1097 L691,1065 L681,1016 L679,995 L679,955 L681,935 L689,894 L703,853 L721,817 L743,783 L735,777Z M888,391 L512,609 L763,754 L778,732 L792,706 L799,687 L804,662 L804,628 L802,613 L795,584 L780,542 L781,539 L838,552 L857,559 L875,568 L898,584 L916,602 L933,627 L938,611 L938,588 L931,565 L898,501 L890,478 L884,447 L884,414Z M1095,376 L1092,393 L1094,408 L1099,419 L1111,435 L1163,486 L1180,506 L1198,534 L1211,563 L1219,590 L1224,621 L1225,654 L1223,672 L1242,661 L1268,651 L1325,638 L1328,639 L1311,677 L1304,697 L1298,724 L1296,747 L1534,609 L1102,358Z" />
+              </g>
+              <g fill="#0E1728" fill-rule="evenodd">
+                <path d="M1229,1005 L1228,1027 L1224,1056 L1212,1099 L1194,1138 L1175,1166 L1149,1194 L1131,1209 L1113,1221 L1076,1239 L1051,1247 L1029,1251 L1067,1249 L1109,1240 L1145,1227 L1170,1215 L1178,1210 L1187,1200 L1201,1181 L1217,1152 L1228,1122 L1232,1105 L1236,1077 L1236,1045 L1233,1022Z M1050,629 L1048,660 L1041,689 L1035,704 L1021,730 L994,764 L964,793 L934,819 L907,846 L887,871 L867,905 L856,935 L849,974 L849,1011 L854,1038 L853,1042 L842,1030 L830,1012 L822,995 L817,980 L811,947 L811,910 L813,895 L804,915 L796,945 L794,958 L793,985 L797,1018 L807,1051 L816,1070 L827,1088 L843,1108 L857,1122 L885,1143 L919,1160 L959,1171 L942,1153 L926,1132 L914,1112 L905,1093 L898,1073 L893,1052 L890,1027 L890,1007 L896,967 L903,945 L915,919 L938,886 L959,865 L973,854 L976,853 L977,856 L972,872 L969,890 L968,923 L971,944 L979,970 L994,997 L1007,1013 L1023,1028 L1042,1041 L1065,1052 L1086,1058 L1107,1061 L1136,1060 L1164,1053 L1190,1040 L1206,1028 L1227,1005 L1204,1021 L1175,1033 L1154,1037 L1128,1037 L1116,1035 L1090,1026 L1066,1011 L1044,988 L1028,961 L1020,938 L1017,922 L1018,882 L1022,864 L1029,843 L1061,770 L1068,745 L1071,725 L1071,694 L1068,675 L1060,649Z M1005,421 L1004,452 L1006,465 L1012,484 L1022,503 L1035,520 L1083,567 L1094,581 L1112,615 L1118,633 L1122,655 L1126,631 L1125,606 L1120,582 L1115,570 L1102,548 L1088,531 L1058,505 L1037,484 L1025,468 L1014,448Z" />
+              </g>
+              <g fill="#00CDBE" fill-rule="evenodd">
+                <path d="M1015,183 L1020,200 L1024,226 L1024,246 L1020,267 L1010,291 L999,308 L964,350 L951,370 L941,394 L936,424 L938,453 L945,477 L954,497 L978,542 L989,575 L991,588 L991,609 L988,628 L984,642 L970,672 L953,696 L930,720 L905,739 L904,697 L900,678 L893,659 L887,648 L875,632 L861,619 L847,610 L852,627 L855,645 L855,673 L849,703 L840,727 L830,747 L773,832 L751,874 L741,902 L735,927 L731,962 L731,988 L733,1011 L737,1033 L743,1056 L754,1085 L764,1105 L780,1130 L801,1156 L820,1175 L860,1205 L877,1215 L914,1232 L938,1240 L968,1247 L999,1251 L1024,1252 L1051,1246 L1076,1238 L1113,1220 L1131,1208 L1149,1193 L1174,1166 L1193,1138 L1211,1099 L1223,1056 L1229,1004 L1234,1022 L1237,1045 L1237,1077 L1230,1118 L1221,1145 L1212,1164 L1202,1181 L1180,1209 L1211,1188 L1244,1158 L1261,1138 L1280,1110 L1292,1087 L1301,1065 L1309,1038 L1314,1011 L1315,960 L1312,939 L1304,910 L1288,875 L1259,823 L1249,794 L1246,776 L1246,751 L1250,727 L1256,710 L1239,720 L1219,739 L1209,753 L1202,767 L1197,782 L1194,799 L1194,825 L1196,840 L1204,873 L1206,897 L1202,918 L1192,936 L1180,948 L1168,955 L1154,959 L1135,959 L1121,955 L1106,946 L1093,932 L1086,919 L1082,904 L1082,878 L1086,859 L1092,842 L1103,819 L1139,758 L1160,713 L1170,676 L1172,660 L1172,630 L1170,613 L1165,591 L1157,569 L1147,550 L1123,519 L1066,462 L1053,444 L1046,430 L1040,408 L1040,385 L1046,358 L1062,311 L1065,292 L1064,265 L1059,245 L1049,223 L1035,203Z M1050,628 L1054,633 L1059,644 L1069,675 L1072,694 L1072,725 L1069,745 L1062,770 L1030,843 L1023,864 L1019,882 L1018,922 L1021,938 L1029,961 L1045,988 L1066,1010 L1090,1025 L1116,1034 L1128,1036 L1154,1036 L1175,1032 L1192,1026 L1209,1017 L1225,1005 L1227,1006 L1206,1029 L1190,1041 L1164,1054 L1136,1061 L1107,1062 L1086,1059 L1065,1053 L1042,1042 L1023,1029 L1006,1013 L993,997 L978,970 L970,944 L967,923 L968,890 L976,854 L973,855 L959,866 L939,886 L916,919 L904,945 L897,967 L891,1007 L891,1027 L893,1046 L899,1073 L904,1088 L915,1112 L925,1129 L943,1153 L960,1171 L957,1172 L919,1161 L885,1144 L857,1123 L842,1108 L826,1088 L809,1058 L800,1034 L796,1018 L792,985 L793,958 L795,945 L803,915 L813,894 L814,899 L812,910 L812,947 L818,980 L823,995 L831,1012 L843,1030 L853,1041 L848,1011 L848,974 L855,935 L866,905 L886,871 L906,846 L934,818 L964,792 L993,764 L1020,730 L1034,704 L1040,689 L1047,660Z M1005,420 L1007,422 L1008,429 L1015,448 L1026,468 L1038,484 L1058,504 L1089,531 L1103,548 L1116,570 L1121,582 L1125,598 L1127,619 L1126,642 L1124,653 L1122,656 L1117,633 L1111,615 L1093,581 L1082,567 L1034,520 L1021,503 L1011,484 L1006,469 L1003,452 L1003,427Z" />
+              </g>
+            </g>
+            <g id="wordmark" transform="translate(157 -1536)">
+              <g fill="currentColor" fill-rule="evenodd">
+                <path d="M556,1711 L556,1874 L606,1874 L606,1711Z M931,1715 L913,1709 L888,1710 L876,1715 L868,1721 L856,1738 L855,1711 L806,1711 L806,1934 L855,1934 L856,1851 L859,1853 L865,1862 L875,1870 L891,1876 L908,1877 L925,1873 L938,1866 L947,1858 L957,1844 L964,1827 L968,1807 L968,1778 L966,1766 L960,1747 L951,1732 L939,1720Z M879,1748 L893,1748 L902,1752 L912,1764 L917,1779 L918,1798 L914,1818 L904,1832 L892,1838 L881,1838 L871,1834 L859,1820 L855,1807 L854,1788 L858,1768 L863,1759 L870,1752Z M679,1711 L656,1721 L646,1730 L641,1737 L636,1751 L636,1770 L638,1777 L647,1791 L656,1798 L679,1807 L719,1815 L725,1818 L730,1823 L731,1831 L729,1835 L723,1840 L713,1843 L701,1843 L689,1839 L682,1832 L679,1824 L635,1825 L632,1826 L634,1838 L639,1848 L648,1859 L659,1867 L673,1873 L693,1877 L720,1877 L736,1874 L747,1870 L762,1861 L771,1852 L777,1842 L780,1832 L780,1814 L776,1803 L769,1794 L755,1785 L732,1778 L696,1771 L690,1768 L685,1763 L684,1754 L688,1748 L695,1744 L714,1743 L724,1748 L728,1752 L732,1761 L776,1760 L776,1753 L773,1743 L768,1734 L760,1725 L750,1718 L736,1712 L709,1708Z M536,1656 L482,1657 L448,1803 L445,1801 L409,1657 L395,1656 L363,1658 L327,1801 L325,1803 L323,1802 L319,1781 L290,1657 L235,1657 L297,1874 L347,1873 L385,1740 L387,1741 L425,1873 L475,1874 L534,1667Z M578,1643 L568,1646 L559,1654 L555,1664 L555,1672 L557,1678 L565,1687 L573,1691 L585,1692 L596,1688 L602,1683 L607,1673 L607,1663 L603,1654 L597,1648 L589,1644Z" />
+              </g>
+              <g fill="#00CDBE" fill-rule="evenodd">
+                <path d="M1556,1711 L1556,1874 L1606,1874 L1606,1770 L1611,1759 L1617,1753 L1627,1749 L1633,1749 L1642,1752 L1650,1760 L1653,1768 L1653,1874 L1701,1874 L1701,1772 L1706,1759 L1712,1753 L1721,1749 L1730,1749 L1738,1752 L1747,1762 L1749,1769 L1749,1874 L1799,1874 L1798,1753 L1791,1733 L1787,1727 L1775,1716 L1757,1709 L1731,1710 L1717,1716 L1710,1721 L1702,1730 L1699,1737 L1696,1739 L1688,1725 L1677,1715 L1661,1709 L1641,1709 L1629,1713 L1621,1718 L1612,1727 L1607,1738 L1604,1739 L1603,1711Z M1433,1709 L1417,1713 L1402,1720 L1395,1725 L1379,1743 L1372,1757 L1367,1776 L1366,1803 L1368,1816 L1373,1832 L1381,1846 L1394,1860 L1404,1867 L1424,1875 L1435,1877 L1460,1877 L1471,1875 L1483,1871 L1500,1861 L1517,1842 L1523,1830 L1529,1806 L1529,1780 L1527,1769 L1523,1756 L1512,1737 L1493,1720 L1481,1714 L1468,1710 L1451,1708Z M1442,1746 L1453,1746 L1465,1752 L1474,1764 L1479,1782 L1479,1803 L1477,1813 L1472,1825 L1460,1837 L1449,1840 L1437,1838 L1425,1828 L1418,1812 L1416,1800 L1416,1786 L1420,1767 L1425,1758 L1433,1750Z M1244,1710 L1228,1715 L1211,1725 L1201,1735 L1191,1750 L1185,1766 L1182,1784 L1182,1803 L1185,1820 L1192,1838 L1201,1851 L1210,1860 L1222,1868 L1237,1874 L1251,1877 L1276,1877 L1287,1875 L1299,1871 L1315,1862 L1329,1848 L1338,1833 L1344,1814 L1346,1793 L1342,1764 L1335,1747 L1325,1733 L1314,1723 L1304,1717 L1288,1711 L1278,1709 L1260,1708Z M1259,1746 L1269,1746 L1281,1752 L1290,1764 L1295,1781 L1295,1806 L1291,1820 L1282,1833 L1272,1839 L1267,1840 L1256,1839 L1248,1835 L1242,1829 L1236,1818 L1232,1800 L1233,1779 L1237,1765 L1241,1758 L1249,1750Z M997,1656 L996,1874 L1046,1874 L1046,1801 L1048,1799 L1075,1800 L1114,1874 L1170,1874 L1124,1792 L1136,1785 L1147,1775 L1157,1759 L1161,1746 L1161,1710 L1156,1695 L1147,1681 L1130,1667 L1120,1662 L1106,1658 L1087,1656Z M1046,1699 L1048,1697 L1078,1697 L1089,1699 L1100,1704 L1107,1712 L1111,1723 L1111,1735 L1107,1746 L1097,1755 L1085,1759 L1047,1759Z" />
+              </g>
+            </g>
+          </svg>
+
+          <h1 class="headline">
+            Collaborative interview IDE in your browser.
+          </h1>
+
+          <p class="subcopy">
+            Edit code together in real time with isolated local sandboxes and
+            memory-only BYOK AI.
+          </p>
+
+          <div class="pills">
+            <span class="pill pill--active">
+              <span class="pill-dot"></span>
+              Python 3.12
+            </span>
+            <span class="pill">TypeScript</span>
+            <span class="pill">React 19</span>
+            <span class="pill">PostgreSQL</span>
+          </div>
+
+          <div class="trust-row">
+            <span class="trust-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+              No server execution
+            </span>
+            <span class="trust-sep">·</span>
+            <span class="trust-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
+                <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />
+              </svg>
+              API keys stay in memory
+            </span>
+          </div>
+        </div>
+
+        <div class="ide-bezel">
+          <div class="ide-shell">
+            <div class="ide-header">
+              <div class="ide-header-left">
+                <span class="room-chip">
+                  <span class="room-chip-dot"></span>
+                  /r/V1StGXR8_Z5jdHi6B
+                </span>
+                <span class="run-btn">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor">
+                    <polygon points="6 3 20 12 6 21 6 3" />
+                  </svg>
+                  Run
+                </span>
+              </div>
+              <div class="ide-header-right">
+                <span class="peer-badge">
+                  <span class="peer-dot" style="background: #34d399"></span>
+                  Alex
+                </span>
+                <span class="peer-badge">
+                  <span class="peer-dot" style="background: #38bdf8"></span>
+                  Maya
+                </span>
+                <span class="byok-badge">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
+                  </svg>
+                  BYOK
+                </span>
+              </div>
+            </div>
+
+            <div class="ide-body">
+              <div class="sidebar">
+                <div>
+                  <div class="sidebar-heading">FILES</div>
+                  <div class="file-list">
+                    <div class="file-row file-row--active">
+                      <span class="file-row-left">
+                        <svg class="file-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+                          <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+                        </svg>
+                        main.py
+                      </span>
+                      <span class="presence-dots">
+                        <span class="presence-dot" style="background: #38bdf8"></span>
+                        <span class="presence-dot" style="background: #34d399"></span>
+                      </span>
+                    </div>
+                    <div class="file-row">
+                      <span class="file-row-left">
+                        <svg class="file-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+                          <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+                        </svg>
+                        utils.py
+                      </span>
+                    </div>
+                    <div class="file-row">
+                      <span class="file-row-left">
+                        <svg class="file-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+                          <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+                        </svg>
+                        tests.py
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="sidebar-ai">
+                  <div class="sidebar-ai-top">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#00cdbe" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 8V4H8" />
+                      <rect width="16" height="12" x="4" y="8" rx="2" />
+                      <path d="M2 14h2" />
+                      <path d="M20 14h2" />
+                      <path d="M15 13v2" />
+                      <path d="M9 13v2" />
+                    </svg>
+                    BYOK AI
+                  </div>
+                  <div class="sidebar-ai-sub">RAM-only · Direct</div>
+                </div>
+              </div>
+
+              <div class="ide-main">
+                <div class="editor-tabs">
+                  <div class="editor-tab">
+                    <span class="peer-dot" style="background: #00cdbe"></span>
+                    main.py
+                  </div>
+                  <span class="editor-meta">Pyodide · Ruff</span>
+                </div>
+
+                <div class="editor">
+                  <div class="code-line"><span class="ln">1</span><span class="code-text"><span class="tk-kw">def</span> <span class="tk-fn">merge_intervals</span>(<span class="tk-fg">ranges</span>):</span></div>
+                  <div class="code-line"><span class="ln">2</span><span class="code-text">    <span class="tk-cm"># Merge overlapping [start, end] pairs</span></span></div>
+                  <div class="code-line"><span class="ln">3</span><span class="code-text">    <span class="tk-fg">ranges</span>.<span class="tk-fn">sort</span>(<span class="tk-fg">key</span><span class="tk-op">=</span><span class="tk-kw">lambda</span> <span class="tk-fg">p</span>: <span class="tk-fg">p</span>[<span class="tk-nm">0</span>])</span></div>
+                  <div class="code-line"><span class="ln">4</span><span class="code-text">    <span class="tk-fg">out</span> <span class="tk-op">=</span> []</span></div>
+                  <div class="code-line"><span class="ln">5</span><span class="code-text">    <span class="tk-kw">for</span> <span class="tk-fg">start</span>, <span class="tk-fg">end</span> <span class="tk-kw">in</span> <span class="tk-fg">ranges</span>:</span></div>
+                  <div class="code-line"><span class="ln">6</span><span class="code-text">        <span class="tk-kw">if</span> <span class="tk-kw">not</span> <span class="tk-fg">out</span> <span class="tk-kw">or</span> <span class="tk-fg">start</span> <span class="tk-op">&gt;</span> <span class="tk-fg">out</span>[<span class="tk-op">-</span><span class="tk-nm">1</span>][<span class="tk-nm">1</span>]:</span></div>
+                  <div class="code-line"><span class="ln">7</span><span class="code-text">            <span class="tk-fg">out</span>.<span class="tk-fn">append</span>([<span class="tk-fg">start</span>, <span class="tk-fg">end</span>])</span></div>
+                  <div class="code-line"><span class="ln">8</span><span class="code-text">        <span class="tk-kw">else</span>:</span></div>
+                  <div class="code-line code-line--active"><span class="ln">9</span><span class="code-text">            <span class="tk-fg">out</span>[<span class="tk-op">-</span><span class="tk-nm">1</span>][<span class="tk-nm">1</span>] <span class="tk-op">=</span> <span class="remote-sel"><span class="tk-fn">max</span>(<span class="tk-fg">out</span>[<span class="tk-op">-</span><span class="tk-nm">1</span>][<span class="tk-nm">1</span>], <span class="tk-fg">end</span>)</span><span class="remote-caret"></span></span></div>
+                  <div class="code-line"><span class="ln">10</span><span class="code-text">    <span class="tk-kw">return</span> <span class="tk-fg">out</span><span class="local-caret"></span></span></div>
+                </div>
+
+                <div class="dock">
+                  <div class="dock-bar">
+                    <div class="dock-tabs">
+                      <span class="dock-tab dock-tab--active">Console</span>
+                      <span class="dock-tab">Diagnostics 0</span>
+                    </div>
+                    <span class="dock-runtime">Pyodide WASM · 18ms</span>
+                  </div>
+                  <div class="dock-out">
+                    <div class="out-cmd">$ python main.py</div>
+                    <div class="out-val"><span class="out-ok">✓</span> merge_intervals([[1,3],[2,6],[8,10]])</div>
+                    <div class="out-val">  =&gt; [[1, 6], [8, 10]]</div>
+                    <div class="out-meta">✓ 4/4 tests passed · exit 0</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

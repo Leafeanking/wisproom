@@ -1,11 +1,15 @@
 {
-  "name": "codecollab",
+  "name": "wisproom",
   "version": "0.1.0",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "licenses:generate": "node scripts/generate-third-party-notices.mjs",
+    "og:generate": "node scripts/generate-og-image.mjs",
+    "build": "npm run licenses:generate && tsc --noEmit && vite build",
     "cf-typegen": "wrangler types",
     "test:unit": "vitest run --config vitest.config.ts",
     "test:worker": "vitest run --config vitest.worker.config.ts",

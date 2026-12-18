@@ -10,7 +10,7 @@ A local-first, zero-auth, BYOK AI-agent-enabled collaborative coding system buil
 - **WebSocket CRDT Sync (Not WebRTC P2P):** All state synchronization flows over WebSockets through a single-room Cloudflare Durable Object (`y-partyserver`), guaranteeing instant late-join hydration, reliable NAT traversal, and deterministic document merging without peer-to-peer connection fragility.
 - **Zero Server Code Execution:** Candidate and interviewer code executes 100% client-side inside isolated Web Workers and `null`-origin sandboxed `<iframe>` environments. No user code ever runs on your backend.
 - **Zero Server API Key Exposure (RAM-Only BYOK):** Bring-Your-Own-Key (BYOK) credentials live strictly inside an unexported JavaScript module closure in the key-holder's browser RAM. Keys never touch Cloudflare, never enter Yjs state, and are wiped immediately on page refresh or tab close.
-- **Near-$0 Operating Cost:** Cloudflare Workers Static Assets serves the SPA bundle at zero per-request compute cost for static files, while hibernating SQLite-backed Durable Objects incur costs only during active collaboration and auto-destruct after **8 hours** of inactivity.
+- **Near-$0 Operating Cost:** Cloudflare Workers Static Assets serves the SPA bundle at zero per-request compute cost for static files, while hibernating SQLite-backed Durable Objects incur costs only during active collaboration and auto-destruct after **30 minutes** of inactivity.
 
 ---
 
@@ -53,7 +53,7 @@ A local-first, zero-auth, BYOK AI-agent-enabled collaborative coding system buil
 │                                                                              │
 │  • Workers Static Assets: Hosts React + Vite SPA with strict CSP headers     │
 │  • Durable Objects + y-partyserver: 1 hibernating SQLite DO per /r/<nanoid>  │
-│  • 8-Hour TTL: alarm() wipes DO storage via deleteAll() after 8h inactivity  │
+│  • 30-Min TTL: alarm() wipes DO storage via deleteAll() after 30m inactivity │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -68,7 +68,7 @@ A local-first, zero-auth, BYOK AI-agent-enabled collaborative coding system buil
 | **Real-Time Sync** | `yjs`, `partyserver`, `y-partyserver`, `partysocket` | Conflict-free multi-file editing, Follow Mode awareness, and hibernating WebSocket rooms on Cloudflare DOs |
 | **v1 Execution Runtimes** | `pyodide`, `esbuild-wasm`, `@electric-sql/pglite` | Lazy-loaded client-side Python, TS/JS console, React/HTML/CSS live preview (`esm.sh`), and PostgreSQL |
 | **BYOK AI Harness** | Native browser `fetch()` + SSE parser | Streaming OpenAI-compatible (OpenAI, OpenRouter, Gemini, Ollama) & native Anthropic Messages API with tool calling |
-| **Export** | Client-side Markdown formatter / `jszip` (or `fflate`) | 1-click download of workspace files, execution outputs, and AI chat transcript before the 8-hour room wipe |
+| **Export** | Client-side Markdown formatter / `jszip` (or `fflate`) | 1-click download of workspace files, execution outputs, and AI chat transcript before the 30-minute room wipe |
 
 ---
 
@@ -128,7 +128,7 @@ Because the API key is the single most sensitive asset in the system, BYOK suppo
    - Workers Static Assets serves the SPA with strict CSP headers:
      - `default-src 'self'`
      - `script-src 'self' 'wasm-unsafe-eval'` (no `'unsafe-inline'`, no `'unsafe-eval'`)
-     - `connect-src 'self' wss: https://api.openai.com https://openrouter.ai https://api.anthropic.com https://generativelanguage.googleapis.com http://localhost:11434 http://127.0.0.1:11434` (plus any explicitly configured build/deploy endpoint allowlist)
+     - `connect-src 'self' wss: https://api.openai.com https://openrouter.ai https://api.anthropic.com https://generativelanguage.googleapis.com http://localhost:11434 http://127.0.0.1:11434 https://cdn.jsdelivr.net https://esm.sh https: http://localhost:* http://127.0.0.1:*` — explicitly lists the built-in AI providers, Pyodide/ESM CDNs (`https://cdn.jsdelivr.net`, `https://esm.sh`), plus `https:` and loopback HTTP (`http://localhost:*`, `http://127.0.0.1:*`) so user-configured `"custom"` OpenAI-compatible HTTPS and local loopback servers work directly from the browser. Outbound credential safety is enforced via **Local Endpoint Pinning** in `key-vault.ts` (built-in providers pinned to exact origins; custom/local endpoints pinned strictly to the locally entered origin + base path, never read from shared `Y.Doc` or `Awareness`).
    - All shared text—AI responses, tool outputs, and code execution logs—must render through `react-markdown` AST components or plain text nodes. `dangerouslySetInnerHTML` and raw HTML injection are banned across the parent origin.
 4. **Origin & Thread Isolation:**
    - Untrusted JS/TS/React execution runs inside `<iframe sandbox="allow-scripts">` (*without* `allow-same-origin`), forcing an opaque `null` origin so browser C++ memory/DOM isolation prevents executed code from reading the parent window or touching the key closure.
@@ -215,13 +215,13 @@ Every runtime loads **lazily inside a dedicated Web Worker or sandboxed iframe**
 
 ---
 
-## 7. Cloudflare Edge Backend, 8-Hour TTL & Local / Docker Development
+## 7. Cloudflare Edge Backend, 30-Minute TTL & Local / Docker Development
 
 ### Room Lifecycle & Durable Objects
 
 - **Room Addressing:** Rooms live at `/r/<21-char-nanoid>` (126 bits of entropy—unguessable without a centralized room index or database).
 - **Hibernating `y-partyserver` DO:** Each room maps deterministically (`getByName(roomId)`) to one SQLite-backed Durable Object (`new_sqlite_classes` in `wrangler.jsonc` migrations). Cloudflare WebSocket Hibernation keeps memory billing at zero while participants pause to talk or think.
-- **8-Hour Inactivity Auto-Wipe:** Every connection, sync message, or room update schedules `this.ctx.storage.setAlarm(Date.now() + 8 * 60 * 60 * 1000)`. When `alarm()` fires with no active WebSockets, the Durable Object calls `this.ctx.storage.deleteAll()` and closes cleanly—leaving zero lingering candidate code on your infrastructure.
+- **30-Minute Inactivity Auto-Wipe & Production Guardrails:** Connections, saves, and room activity schedule `this.ctx.storage.setAlarm(Date.now() + 30 * 60 * 1000)`—throttled in memory (`ALARM_RESCHEDULE_THROTTLE_MS = 2 minutes`) during active WebSocket message traffic to prevent per-keystroke SQLite storage write amplification, with unconditional refreshes on `onConnect` and `onClose`. When `alarm()` fires with no active WebSockets (or after `MAX_ROOM_LIFETIME_MS = 12 hours` closes lingering sockets with code `1000`), the Durable Object calls `this.ctx.storage.deleteAll()` and resets cleanly—leaving zero lingering candidate code on your infrastructure. Edge routing also validates same-origin `Origin` headers on `/parties/*` (`403` on cross-origin/opaque origins), enforces `MAX_ROOM_CONNECTIONS = 16` (`1013`), and caps `MAX_WS_FRAME_BYTES = 512 KB` (`1009`).
 - **1-Click Client Export:** A header button compiles the entire room state straight from local `Y.Doc` memory into a downloadable **Markdown report** or **ZIP archive** containing:
   1. All virtual workspace files preserving directory structure,
   2. Latest execution outputs / formatted PostgreSQL result tables, and
@@ -256,7 +256,7 @@ Every runtime loads **lazily inside a dedicated Web Worker or sandboxed iframe**
 ### Phased Roadmap
 
 - **Phase 1 (v1 Launch Scope — This Spec):**
-  - React + Vite + Tailwind + `@cloudflare/vite-plugin` + `y-partyserver` DO with 8-hour TTL + 1-click client Export.
+  - React + Vite + Tailwind + `@cloudflare/vite-plugin` + `y-partyserver` DO with 30-minute TTL + 1-click client Export.
   - Multi-file Monaco workspace (`fileId`-keyed Yjs) + Figma-style Follow Mode.
   - Core 4 runtimes: Python (`Pyodide`), TS/JS console (`esbuild-wasm` + `null`-origin Worker), React/HTML/CSS live preview (`esbuild-wasm` + `esm.sh`), PostgreSQL (`@electric-sql/pglite`).
   - `ruff-wasm` + Pyodide `jedi` Python intelligence + built-in Monaco TS/JS intelligence.

@@ -1,7 +1,5 @@
-import {
-  NotImplementedError,
-  type PostgresResultTable,
-} from "../../../shared/contracts";
+import type { PostgresResultTable } from "../../../shared/contracts";
+import { hashContent } from "../../yjs/staged-diff";
 
 export interface PgliteAdapter {
   exec(sql: string): Promise<{
@@ -14,14 +12,52 @@ export interface PgliteAdapter {
 }
 
 export class PostgresResetCoordinator {
-  constructor(_adapterFactory: () => Promise<PgliteAdapter>) {}
+  private readonly adapterFactory: () => Promise<PgliteAdapter>;
+  private adapter: PgliteAdapter | null = null;
+  private cachedSchemaHash: string | null = null;
+  private cachedSnapshot: Uint8Array | Blob | null = null;
 
-  async runQuery(_params: {
+  constructor(adapterFactory: () => Promise<PgliteAdapter>) {
+    this.adapterFactory = adapterFactory;
+  }
+
+  async runQuery(params: {
     schemaSql: string;
     querySql: string;
   }): Promise<
     PostgresResultTable & { durationMs: number; usedCachedSnapshot: boolean }
   > {
-    throw new NotImplementedError("PostgresResetCoordinator.runQuery");
+    const startedAt = performance.now();
+    const schemaHash = hashContent(params.schemaSql);
+    let usedCachedSnapshot = false;
+
+    if (
+      this.adapter &&
+      this.cachedSnapshot !== null &&
+      this.cachedSchemaHash === schemaHash
+    ) {
+      await this.adapter.restoreSnapshot(this.cachedSnapshot);
+      usedCachedSnapshot = true;
+    } else {
+      this.adapter = await this.adapterFactory();
+      if (params.schemaSql.trim().length > 0) {
+        await this.adapter.exec(params.schemaSql);
+      }
+      this.cachedSnapshot = await this.adapter.dumpSnapshot();
+      this.cachedSchemaHash = schemaHash;
+    }
+
+    const result = await this.adapter.exec(params.querySql);
+    const durationMs = Math.max(1, Math.round(performance.now() - startedAt));
+
+    return {
+      columns: result.columns,
+      rows: result.rows,
+      ...(result.affectedRows !== undefined
+        ? { affectedRows: result.affectedRows }
+        : {}),
+      durationMs,
+      usedCachedSnapshot,
+    };
   }
 }
